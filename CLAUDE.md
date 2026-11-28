@@ -75,12 +75,18 @@ Open-Meteo (free, no key) is the intended source for a script: hourly temperatur
 Stadiums (team: lat,lon,roof):
 ARI 33.5276,-112.2626,retractable | ATL 33.7554,-84.4008,retractable | BAL 39.2780,-76.6227,open | BUF 42.7738,-78.7870,open | CAR 35.2258,-80.8528,open | CHI 41.8623,-87.6167,open | CIN 39.0955,-84.5161,open | CLE 41.5061,-81.6995,open | DAL 32.7473,-97.0945,retractable | DEN 39.7439,-105.0201,open | DET 42.3400,-83.0456,dome | GB 44.5013,-88.0622,open | HOU 29.6847,-95.4107,retractable | IND 39.7601,-86.1639,retractable | JAX 30.3239,-81.6373,open | KC 39.0489,-94.4839,open | LV 36.0909,-115.1833,dome | LAC 33.9535,-118.3392,dome | LAR 33.9535,-118.3392,dome | MIA 25.9580,-80.2389,open | MIN 44.9737,-93.2581,dome | NE 42.0909,-71.2643,open | NO 29.9511,-90.0812,dome | NYG 40.8135,-74.0745,open | NYJ 40.8135,-74.0745,open | PHI 39.9008,-75.1675,open | PIT 40.4468,-80.0158,open | SF 37.4030,-121.9700,open | SEA 47.5952,-122.3316,open | TB 27.9759,-82.5033,open | TEN 36.1665,-86.7713,open | WAS 38.9078,-76.8645,open
 
-## Daily refresh: current status and plan
+## Daily refresh (GitHub Actions)
 
-- A Claude scheduled task ("Refresh Sport on TV listings", id `trig_017jGywZ4J5Lq3bzRUcAKWYh`, daily 4:13am Canberra, Sonnet) did the refresh, but **scheduled Claude runs can't push to this repo** (no GitHub tool, invalid token), and the Claude artifact route only accepts a single HTML file. So it can't publish anywhere. It should be paused or deleted once the replacement works.
-- **Plan:** a GitHub Actions workflow in this repo runs a Python script daily (~4:15am Canberra; cron is UTC, so 17:15 UTC during AEDT and 18:15 UTC during AEST, or run it twice), rebuilds `data.json` from the sources above, commits ONLY `data.json` if it changed, and pushes. Cloudflare republishes automatically. GitHub emails the owner when a run fails. Public repo, so Actions minutes are free.
-- Make the script defensive: if a source fails, keep the previous data for what it covered rather than wiping it; validate JSON before committing; log a clear summary.
-- When debugging later: Claude in a normal chat can attach this repo (`yazbags/sport-tv`, push access), read Actions run history via `gh api repos/yazbags/sport-tv/actions/runs`, fix the code and push.
+- `.github/workflows/refresh.yml` runs `scripts/refresh.py` (Python 3.12, standard library only) daily. Cron is UTC, so it has two entries (17:15 UTC = 4:15am AEDT, 18:15 UTC = 4:15am AEST); a first step skips the one that doesn't match today's Canberra UTC offset. Manual runs: Actions tab → Refresh listings → Run workflow (`gh api -X POST repos/yazbags/sport-tv/actions/workflows/refresh.yml/dispatches -f ref=main`).
+- It commits ONLY `data.json` (as yazbags) and pushes to `main`; Cloudflare republishes.
+- Fixtures: ESPN scoreboard JSON per US-Eastern date (`?dates=YYYYMMDD`; date *ranges* with a big `limit` return HTTP 400). UFC from `sports/mma/ufc/scoreboard?dates=START-END&limit=50`: main card time = latest bout start, note gives prelim start. F1 sessions are a hand-kept list (`F1_SESSIONS`) in the script; add 2027 there.
+- Ids: `nba-/nfl-/nhl-<ESPN event id>`, `ufc-<ESPN event id>`, F1 ids as listed. On the switch from sportradar ids, previous confirmations are matched by league + teams + time within 6 h.
+- ausportguide times are parsed as Europe/Berlin and converted to UTC, which handles both daylight-saving schedules automatically.
+- Channels are only re-decided for games inside the window both ESPN pages cover; outside it (or for games already started) yesterday's `ch`/`src`/`pass` are carried over. A game inside the window but missing from the guides loses its old ESPN confirmation.
+- Weather: Open-Meteo daily values for the stadium's local date (`hi`,`lo`,`pp`,`cond`,`pt`) plus kickoff-hour `kt` (°C) and `wind` (km/h), which the page doesn't show yet. Neutral-site games are geocoded with Open-Meteo's geocoding API (indoor venues → dome).
+- Failures: a failed source keeps yesterday's data for what it covered, writes `warnings.txt`, and the last workflow step fails the run so GitHub emails the owner. If the new file would be empty when the old one wasn't, nothing is written.
+- Debugging from a Claude chat: attach this repo with push access; `gh api repos/yazbags/sport-tv/actions/runs` and `gh api repos/yazbags/sport-tv/actions/jobs/<id>/logs` work. The Claude workspace can't reach the sources directly; to see raw responses, push a temporary workflow on a branch that saves them to another branch, and fetch that with git.
+- The old Claude scheduled task ("Refresh Sport on TV listings", `trig_017jGywZ4J5Lq3bzRUcAKWYh`) is replaced by this workflow.
 
 ## Owner preferences
 

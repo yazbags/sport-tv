@@ -1,0 +1,72 @@
+name: Refresh listings
+
+# Rebuilds data.json every morning at about 4:15am Canberra time.
+# Cron is in UTC, so there's one entry for daylight-saving time (AEDT, UTC+11) and one for
+# standard time (AEST, UTC+10). The "Check time" step skips whichever one doesn't apply today.
+# GitHub can start scheduled runs 5-30 minutes late.
+on:
+  schedule:
+    - cron: "15 17 * * *"   # 4:15am AEDT (Oct-Apr)
+    - cron: "15 18 * * *"   # 4:15am AEST (Apr-Oct)
+  workflow_dispatch:         # "Run workflow" button on the Actions tab
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check time
+        id: when
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          off=$(TZ=Australia/Sydney date +%z)
+          echo "Canberra time now: $(TZ=Australia/Sydney date '+%a %d %b %H:%M %Z')"
+          run=yes
+          if [ "$SCHEDULE" = "15 17 * * *" ] && [ "$off" != "+1100" ]; then run=no; fi
+          if [ "$SCHEDULE" = "15 18 * * *" ] && [ "$off" != "+1000" ]; then run=no; fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "Run today: $run"
+
+      - uses: actions/checkout@v4
+        if: steps.when.outputs.run == 'yes'
+
+      - uses: actions/setup-python@v5
+        if: steps.when.outputs.run == 'yes'
+        with:
+          python-version: "3.12"
+
+      - name: Rebuild data.json
+        if: steps.when.outputs.run == 'yes'
+        run: python scripts/refresh.py
+
+      - name: Commit and push
+        if: steps.when.outputs.run == 'yes'
+        run: |
+          python -c "import json; json.load(open('data.json'))"
+          if git diff --quiet -- data.json; then echo "No changes"; exit 0; fi
+          git config user.name "yazbags"
+          git config user.email "yazbags@users.noreply.github.com"
+          git add data.json
+          git commit -m "Listings refresh $(TZ=Australia/Sydney date +%Y-%m-%d)"
+          for i in 1 2 3; do
+            git push origin HEAD:main && exit 0
+            git pull --rebase origin main
+          done
+          exit 1
+
+      - name: Report source problems
+        if: steps.when.outputs.run == 'yes'
+        run: |
+          if [ -f warnings.txt ]; then
+            echo "::error::Some sources failed (the rest was still published):"
+            cat warnings.txt
+            exit 1
+          fi
