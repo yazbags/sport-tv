@@ -1,0 +1,35 @@
+name: probe (temporary)
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch sources
+        run: |
+          mkdir out && cd out
+          UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36"
+          f(){ curl -sSL -m 40 -A "$UA" -o "$1" -w "$1 %{http_code} %{size_download}\n" "$2" || echo "$1 FAILED"; }
+          for d in 20261128 20261129 20261130 20261201 20261202 20261203 20261204 20261205; do
+            f nfl_$d.json "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=$d"
+          done
+          f nfl_week.json "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard"
+          f nba_range.json "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=20261128-20261205&limit=300"
+          f nhl_range.json "https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard?dates=20261128-20261205&limit=300"
+          f nfl_range.json "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=20261128-20261205&limit=300"
+          f ufc_range.json "https://site.api.espn.com/apis/site/v2/sports/mma/ufc/scoreboard?dates=20261128-20261231&limit=100"
+          f ufc.json "https://site.api.espn.com/apis/site/v2/sports/mma/ufc/scoreboard"
+          f espn.html "https://ausportguide.com/tv-station-guide/espn"
+          f espn2.html "https://ausportguide.com/tv-station-guide/espn2"
+          f icetv.html "https://tv-guide.icetv.com.au/show/NFL-Season-14274"
+          f nhlgotw.html "https://www.nhl.com/info/nhl-australia-gotw"
+          f meteo.json "https://api.open-meteo.com/v1/forecast?latitude=39.9008&longitude=-75.1675&hourly=temperature_2m,precipitation_probability,precipitation,snowfall,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=UTC&forecast_days=10"
+          ls -la
+      - name: Save to probe-output branch
+        run: |
+          cd out
+          git init -q -b probe-output
+          git -c user.name=probe -c user.email=probe@example.com add -A
+          git -c user.name=probe -c user.email=probe@example.com commit -qm probe
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" probe-output
