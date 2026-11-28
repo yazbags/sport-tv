@@ -82,9 +82,11 @@ DURATION_H = {"NBA": 3, "NFL": 3.5, "NHL": 3, "UFC": 6, "F1": 2.5}
 warnings = []
 
 
-def warn(msg):
-    print("WARNING:", msg)
-    warnings.append(msg)
+def warn(msg, soft=False):
+    """soft = logged only; otherwise it also fails the workflow run (GitHub emails the owner)."""
+    print("NOTE:" if soft else "WARNING:", msg)
+    if not soft:
+        warnings.append(msg)
 
 
 # ---------------------------------------------------------------- helpers
@@ -329,7 +331,7 @@ def forecast(lat, lon):
             "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
             "hourly": "temperature_2m,precipitation_probability,weather_code,wind_speed_10m",
         })
-        _wx_cache[key] = fetch_json("https://api.open-meteo.com/v1/forecast?" + q)
+        _wx_cache[key] = fetch_json("https://api.open-meteo.com/v1/forecast?" + q, tries=5, timeout=20)
     return _wx_cache[key]
 
 
@@ -535,7 +537,7 @@ def main():
             counts["pass"] += 1
 
     # ---- NFL weather
-    wx_n = 0
+    wx_n, wx_fail, wx_ok = 0, 0, 0
     for g in events:
         if g["lg"] != "NFL" or "_ha" not in g or g.get("pass"):
             continue
@@ -547,12 +549,18 @@ def main():
             continue
         try:
             w = nfl_weather(g)
+            if w and w.get("roof") != "dome":
+                wx_ok += 1
         except Exception as e:  # noqa: BLE001
-            warn(f"weather for {g['a']} at {g['h']} failed: {e}")
+            warn(f"weather for {g['a']} at {g['h']} failed, kept yesterday's: {e}", soft=True)
+            wx_fail += 1
             w = prev.get("wx") if prev else None
         if w:
             g["wx"] = w
             wx_n += 1
+
+    if wx_fail and not wx_ok:
+        warn(f"Open-Meteo failed for all {wx_fail} NFL weather lookups")
 
     # ---- build
     days = {k: [] for k in keys}
