@@ -159,7 +159,7 @@ function render(){
   $('days').innerHTML=ds.map((k,i)=>{const n=evsFor(k).length;return `<button class="day" data-day="${k}" aria-pressed="${k===sel}"><span class="d">${i===0?'Today':i===1?'Tomorrow':esc(df.format(kDate(k)))}</span><span class="n">${n?n+(n===1?' event':' events'):'Nothing on'}</span></button>`}).join('');
   const ls=['All',...order().filter(shown)];for(const k of ds)for(const e of (fixtures[k]&&fixtures[k].events)||[])if(e&&e.lg&&shown(e.lg)&&!ls.includes(e.lg))ls.push(e.lg);
   if(!ls.includes(lg))lg='All';
-  $('chips').innerHTML=`<button class="chip tog" data-conf="${conf?0:1}" aria-pressed="${conf}" title="Only show games with a confirmed channel">${conf?'✓ ':''}Confirmed only</button><span class="sep" aria-hidden="true"></span>`+ls.map(l=>`<button class="chip${l==='All'?'':' sp sp-'+String(l).replace(/[^A-Za-z0-9]/g,'')}" data-lg="${esc(l)}" aria-pressed="${l===lg}">${esc(l)}</button>`).join('');
+  $('chips').innerHTML=`<button class="chip tog" data-conf="${conf?0:1}" aria-pressed="${conf}" title="Only show games with a confirmed TV channel">${conf?'✓ ':''}Televised only</button><span class="sep" aria-hidden="true"></span>`+ls.map(l=>`<button class="chip${l==='All'?'':' sp sp-'+String(l).replace(/[^A-Za-z0-9]/g,'')}" data-lg="${esc(l)}" aria-pressed="${l===lg}">${esc(l)}</button>`).join('');
   const cur=document.querySelector('.day[aria-pressed=true]');if(cur){const p=cur.parentElement.parentElement;const x=cur.offsetLeft-p.offsetLeft;if(x<p.scrollLeft||x+cur.offsetWidth>p.scrollLeft+p.clientWidth)p.scrollLeft=x-16}
   const ev=evsFor(sel);
   const live=ev.filter(e=>state(e)==='live').length,next=ev.find(e=>state(e)==='up');
