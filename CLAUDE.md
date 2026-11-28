@@ -3,7 +3,7 @@
 A small listings site showing what sport is on TV today and which Australian channel it's on, in Canberra time. Built for the owner (GitHub: yazbags) and a friend in Canberra, viewed mostly on phones.
 
 - Live site: https://sport-tv-48p.pages.dev/ (Cloudflare Pages, connected to this repo's `main` branch; every push republishes in about a minute).
-- GitHub Pages is switched off. The original Claude artifact (https://claude.ai/artifact/SRhZvt2jQB7HRopELEJkrj) is an old copy that's no longer updated; the owner can turn off its public link.
+- GitHub Pages is switched off. The original Claude artifact (https://claude.ai/artifact/SRhZvt2jQB7HRopELEJkrj) is an old copy that's no longer updated; it was made private on 2026-11-28.
 
 ## Files
 
@@ -86,7 +86,7 @@ ARI 33.5276,-112.2626,retractable | ATL 33.7554,-84.4008,retractable | BAL 39.27
 - Weather: Open-Meteo daily values for the stadium's local date (`hi`,`lo`,`pp`,`cond`,`pt`) plus kickoff-hour `kt` (°C) and `wind` (km/h), which the page doesn't show yet. Neutral-site games are geocoded with Open-Meteo's geocoding API (indoor venues → dome).
 - Failures: a failed source keeps yesterday's data for what it covered, writes `warnings.txt`, and the last workflow step fails the run so GitHub emails the owner. If the new file would be empty when the old one wasn't, nothing is written.
 - Debugging from a Claude chat: attach this repo with push access; `gh api repos/yazbags/sport-tv/actions/runs` and `gh api repos/yazbags/sport-tv/actions/jobs/<id>/logs` work. The Claude workspace can't reach the sources directly; to see raw responses, push a temporary workflow on a branch that saves them to another branch, and fetch that with git.
-- The old Claude scheduled task ("Refresh Sport on TV listings", `trig_017jGywZ4J5Lq3bzRUcAKWYh`) is replaced by this workflow.
+- The old Claude scheduled task ("Refresh Sport on TV listings", `trig_017jGywZ4J5Lq3bzRUcAKWYh`) was deleted on 2026-11-28; this workflow replaces it.
 
 ## Owner preferences
 
