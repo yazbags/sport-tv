@@ -1,5 +1,8 @@
 name: probe (temporary)
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    branches: [probe]
 permissions:
   contents: write
 jobs:
