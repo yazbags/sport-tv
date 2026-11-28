@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sport on TV Today</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* VOICE: brisk, matter-of-fact, like the TV page of a good newspaper.
+   IDEA: the printed sport-on-TV listings column, with a live "now" rule.
+   PICTURE: the listing itself, huge hanging times down the left.
+   COLOUR and TYPE: newsprint white and black, one broadcast red for "on now"; Barlow Condensed + Barlow.
+   LAYOUT: modest masthead, day strip, listing; channel editor below. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111213);--ink:light-dark(#111111,#f1f1ef);--mute:light-dark(#5d5f63,#a3a6ab);--line:light-dark(#dcdcd8,#2c2e31);--soft:light-dark(#f1f1ee,#1d1f21);--red:light-dark(#d50b0b,#ff4b3e);--chip:light-dark(#111111,#f1f1ef);--chipink:light-dark(#ffffff,#111213)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,4vw,48px) max(5vw,16px);max-width:1240px;margin:0 auto}
+.cond{font-family:"Barlow Condensed",Barlow,sans-serif}
+header.band{padding-bottom:0}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.barin{max-width:1240px;margin:0 auto;padding:4px max(5vw,16px) 6px}
+.mast{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 24px;border-bottom:4px solid var(--ink);padding-bottom:12px}
+h1{font:700 clamp(34px,6vw,52px)/1.05 "Barlow Condensed",sans-serif;margin:0;text-wrap:balance}
+.sub{color:var(--mute);margin:4px 0 0}
+.sum{font-weight:600;text-align:end}
+.sum b{color:var(--red)}
+.scroll{overflow-x:auto;scrollbar-width:thin}
+.days{display:flex;gap:6px;padding:14px 0 6px}
+.days button,.chips button{flex:none}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.day{min-height:56px;min-width:76px;border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:6px 12px;text-align:start;line-height:1.15}
+.day .d{font:700 20px/1 "Barlow Condensed",sans-serif;display:block}
+.day .n{font-size:13px;color:var(--mute)}
+.day[aria-pressed=true]{background:var(--chip);color:var(--chipink);border-color:var(--chip)}
+.day[aria-pressed=true] .n{color:inherit;opacity:.8}
+.chips{display:flex;gap:6px;padding:12px 0 6px}
+.chip{min-height:44px;padding:0 16px;border-radius:22px;border:2.5px solid var(--line);background:var(--bg);font-weight:600}
+.chip[aria-pressed=true]{background:var(--chip);color:var(--chipink);border-color:var(--chip)}
+main.band{padding-top:8px}
+.slot{display:grid;grid-template-columns:7.2em minmax(0,1fr);gap:0 18px;border-top:1px solid var(--line);padding:14px 0}
+.time{font:700 34px/1 "Barlow Condensed",sans-serif;white-space:nowrap;padding-top:2px}
+.time small{font-size:18px;font-weight:500;margin-left:2px}
+.slot.done .time,.slot.done .game{opacity:.45}
+.game{padding:6px 0 10px;display:grid;gap:6px}
+.game+.game{margin-top:12px}
+.row1{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+.lg{font:700 14px/1 "Barlow Condensed",sans-serif;letter-spacing:.02em;border:1.5px solid currentColor;border-radius:3px;padding:3px 5px 2px}
+.teams{font:700 23px/1.15 "Barlow Condensed",sans-serif}
+.teams i{font-style:normal;font-weight:500;color:var(--mute)}
+.note{color:var(--mute);font-size:14px}
+.live{color:var(--red);font-weight:700;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.live::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--red);animation:p 1.6s infinite}
+@keyframes p{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.live::before{animation:none}}
+.chs{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ch{background:var(--soft);border-radius:4px;padding:4px 9px;font-size:15px}
+.ch.ok{background:var(--chip);color:var(--chipink);font-weight:600}
+.tag{font-size:13px;color:var(--mute)}
+.now{display:flex;align-items:center;gap:10px;color:var(--red);font:700 16px/1 "Barlow Condensed",sans-serif;margin:6px 0}
+.now::after{content:"";flex:1;height:2px;background:var(--red)}
+.foot{padding-top:0}
+.sep{flex:none;width:1px;background:var(--line);margin:6px 4px}
+.tog[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.lnk{background:none;border:0;padding:4px 2px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;font:inherit;cursor:pointer}
+.sp{--c:var(--ink);--on:var(--bg)}
+.sp-NBA{--c:light-dark(#d9480f,#ff8a3d);--on:light-dark(#fff,#1a0d03)}
+.sp-NFL{--c:light-dark(#2b8a3e,#51cf66);--on:light-dark(#fff,#04170a)}
+.sp-NHL{--c:light-dark(#1864ab,#4dabf7);--on:light-dark(#fff,#03121f)}
+.sp-UFC{--c:light-dark(#6741d9,#9775fa);--on:light-dark(#fff,#120a26)}
+.sp-F1{--c:light-dark(#e8a400,#fcc419);--on:#1a1400}
+.sp-AFL{--c:light-dark(#a61e4d,#f06595);--on:light-dark(#fff,#24050f)}
+.sp-NRL{--c:light-dark(#0b7285,#3bc9db);--on:light-dark(#fff,#021a1f)}
+.game.sp{border-left:4px solid var(--c);padding-left:12px}
+.game.sp .lg{background:var(--c);color:var(--on);border-color:var(--c)}
+.chip.sp[aria-pressed=true]{background:var(--c);border-color:var(--c);color:var(--on)}
+.chip.sp[aria-pressed=false]{border-color:var(--c)}
+.wx{font-size:14px;color:var(--mute)}
+.empty{border-top:1px solid var(--line);padding:28px 0;color:var(--mute);font-size:17px}
+.msg{color:var(--mute);font-size:14px;margin:18px 0 0}
+@media(max-width:600px){
+  h1{font-size:32px}.mast{padding-bottom:8px;border-bottom-width:3px}.sub{font-size:15px}.sum{text-align:start;font-size:15px}
+  .barin{padding:2px 16px 4px}.days{padding:8px 0 2px;gap:5px}.day{min-height:46px;min-width:64px;padding:4px 10px}.day .d{font-size:18px}.day .n{font-size:12px}
+  .chips{padding:10px 0 4px;gap:5px}.chip{min-height:38px;padding:0 13px;font-size:15px}
+  .slot{grid-template-columns:3.9em minmax(0,1fr);gap:0 10px;padding:12px 0}.time{font-size:24px;padding-top:6px}.time small{display:block;font-size:14px;margin:2px 0 0}
+  .teams{font-size:20px}.ch{font-size:14px}.game{gap:5px}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="mast">
+    <div>
+      <h1>Sport on TV</h1>
+      <p class="sub" id="date">Times in Canberra</p>
+    </div>
+    <div class="sum" id="sum" aria-live="polite"></div>
+  </div>
+</header>
+<div class="bar"><div class="barin">
+  <div class="scroll"><div class="days" id="days" role="group" aria-label="Day"></div></div>
+  <div class="scroll"><div class="chips" id="chips" role="group" aria-label="League"></div></div>
+</div></div>
+<main class="band" id="list"><p class="empty">Loading listings…</p></main>
+<footer class="band foot"><p class="msg" id="upd"></p></footer>
+<script>
+{
+const TZ='Australia/Sydney';
+const DUR={NBA:2.6,NFL:3.4,NHL:2.7,UFC:6,F1:2,AFL:3,NRL:2.1};
+const kf=new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'});
+const tf=new Intl.DateTimeFormat('en-AU',{timeZone:TZ,hour:'numeric',minute:'2-digit',hour12:true});
+const df=new Intl.DateTimeFormat('en-AU',{timeZone:TZ,weekday:'short',day:'numeric'});
+const lf=new Intl.DateTimeFormat('en-AU',{timeZone:TZ,weekday:'long',day:'numeric',month:'long'});
+const uf=new Intl.DateTimeFormat('en-AU',{timeZone:TZ,weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const key=d=>kf.format(d);
+const $=id=>document.getElementById(id);
+let conf=false;try{conf=localStorage.getItem('sotv-conf')==='1'}catch(e){}
+let fixtures={},cfg=null,editing=null,lg='All',sel=key(new Date()),loaded=false;
+
+const days=()=>{const out=[],now=Date.now();for(let i=0;out.length<7&&i<9;i++){const k=key(new Date(now+i*864e5));if(!out.includes(k))out.push(k)}return out};
+const kDate=k=>new Date(k+'T12:00:00Z');
+const leagues=()=>cfg&&cfg.leagues?cfg.leagues:{};
+const order=()=>{const L=leagues();const o=(cfg&&Array.isArray(cfg.order)?cfg.order:[]).filter(x=>L[x]);for(const x of Object.keys(L))if(!o.includes(x))o.push(x);return o};
+const shown=l=>{const c=leagues()[l];return !c||c.on!==false};
+const state=e=>{const s=Date.parse(e.t),n=Date.now(),d=(DUR[e.lg]||3)*36e5;return n<s?'up':n<s+d?'live':'done'};
+const allFor=k=>((fixtures[k]&&Array.isArray(fixtures[k].events))?fixtures[k].events:[]).filter(e=>e&&e.t&&shown(e.lg)&&(lg==='All'||e.lg===lg));
+const hasCh=e=>Array.isArray(e.ch)&&e.ch.length>0;
+const evsFor=k=>allFor(k).filter(e=>!e.pass&&(!conf||hasCh(e))).sort((a,b)=>Date.parse(a.t)-Date.parse(b.t));
+const passFor=k=>allFor(k).filter(e=>e.pass).length;
+const unconfFor=k=>conf?allFor(k).filter(e=>!e.pass&&!hasCh(e)).length:0;
+const passNote=(n,u)=>(n?`<p class="msg">Plus ${n} more ${n===1?'game':'games'} only on League Pass, Game Pass or NHL.TV.</p>`:'')+(u?`<p class="msg">${u} ${u===1?'game':'games'} without a confirmed channel hidden. <button class="lnk" data-conf="0">Show ${u===1?'it':'them'}</button></p>`:'');
+const clock=t=>{const p=tf.formatToParts(new Date(t));const h=p.find(x=>x.type==='hour').value,m=p.find(x=>x.type==='minute').value,ap=(p.find(x=>x.type==='dayPeriod')||{value:''}).value.toLowerCase().replace(/\./g,'');return `${esc(h)}:${esc(m)}<small>${esc(ap)}</small>`};
+
+function chans(e){
+  if(Array.isArray(e.ch)&&e.ch.length)return e.ch.map(c=>`<span class="ch ok">${esc(c)}</span>`).join('')+`<span class="tag">${e.src?'per '+esc(e.src):'confirmed'}</span>`;
+  return '<span class="tag">Channel not confirmed yet</span>';
+}
+const COND={clear:'Clear',partly_cloudy:'Partly cloudy',cloudy:'Cloudy',fog:'Fog',drizzle:'Drizzle',rain:'Rain',heavy_rain:'Heavy rain',showers:'Showers',thunderstorm:'Storms',snow:'Snow',heavy_snow:'Heavy snow',sleet:'Sleet',windy:'Windy'};
+function wx(e){
+  const w=e.wx;if(!w||typeof w!=='object')return '';
+  if(w.roof==='dome')return '<div class="wx">Weather: indoors</div>';
+  if(typeof w.hi!=='number')return '';
+  const c=COND[w.cond]||String(w.cond||'').replace(/_/g,' ').replace(/^./,x=>x.toUpperCase());
+  const p=typeof w.pp==='number'&&w.pp>=20?` · ${Math.round(w.pp)}% ${w.pt==='snow'?'snow':'rain'}`:'';
+  const r=w.roof==='retractable'?' · roof may close':'';
+  return `<div class="wx">Weather: ${esc(c)}, ${Math.round(w.hi)}°/${Math.round(w.lo)}°${esc(p)}${r}</div>`;
+}
+function game(e){
+  const st=state(e);
+  const who=e.a&&e.h?`${esc(e.a)} <i>at</i> ${esc(e.h)}`:esc(e.name||e.h||'');
+  const sc=String(e.lg||'').replace(/[^A-Za-z0-9]/g,'');
+  return `<div class="game sp sp-${sc}"><div class="row1"><span class="lg">${esc(e.lg)}</span><span class="teams">${who}</span>${st==='live'?'<span class="live">On now</span>':''}${st==='done'?'<span class="note">Finished</span>':''}</div>${e.note?`<div class="note">${esc(e.note)}</div>`:''}${wx(e)}<div class="chs">${chans(e)}</div></div>`;
+}
+function render(){
+  const ds=days();if(!ds.includes(sel))sel=ds[0];
+  $('date').textContent=lf.format(kDate(sel))+' · times in Canberra';
+  $('days').innerHTML=ds.map((k,i)=>{const n=evsFor(k).length;return `<button class="day" data-day="${k}" aria-pressed="${k===sel}"><span class="d">${i===0?'Today':i===1?'Tomorrow':esc(df.format(kDate(k)))}</span><span class="n">${n?n+(n===1?' event':' events'):'Nothing on'}</span></button>`}).join('');
+  const ls=['All',...order().filter(shown)];for(const k of ds)for(const e of (fixtures[k]&&fixtures[k].events)||[])if(e&&e.lg&&shown(e.lg)&&!ls.includes(e.lg))ls.push(e.lg);
+  if(!ls.includes(lg))lg='All';
+  $('chips').innerHTML=`<button class="chip tog" data-conf="${conf?0:1}" aria-pressed="${conf}" title="Only show games with a confirmed channel">${conf?'✓ ':''}Confirmed only</button><span class="sep" aria-hidden="true"></span>`+ls.map(l=>`<button class="chip${l==='All'?'':' sp sp-'+String(l).replace(/[^A-Za-z0-9]/g,'')}" data-lg="${esc(l)}" aria-pressed="${l===lg}">${esc(l)}</button>`).join('');
+  const cur=document.querySelector('.day[aria-pressed=true]');if(cur){const p=cur.parentElement.parentElement;const x=cur.offsetLeft-p.offsetLeft;if(x<p.scrollLeft||x+cur.offsetWidth>p.scrollLeft+p.clientWidth)p.scrollLeft=x-16}
+  const ev=evsFor(sel);
+  const live=ev.filter(e=>state(e)==='live').length,next=ev.find(e=>state(e)==='up');
+  $('sum').innerHTML=ev.length?`${ev.length} ${ev.length===1?'event':'events'}${live?` · <b>${live} on now</b>`:''}${next?` · next ${esc(tf.format(new Date(next.t)))}`:''}`:'';
+  if(!loaded){return}
+  const pn=passNote(passFor(sel),unconfFor(sel));
+  if(!ev.length){$('list').innerHTML=`<p class="empty">${lg==='All'?'Nothing to show for this day.':'No '+esc(lg)+' on TV this day.'} Try another day above.</p>${pn}`;return}
+  const groups=[];for(const e of ev){const g=groups[groups.length-1];if(g&&g.t===e.t)g.e.push(e);else groups.push({t:e.t,e:[e]})}
+  const today=sel===key(new Date());let marked=!today;
+  $('list').innerHTML=groups.map(g=>{let pre='';if(!marked&&Date.parse(g.t)>Date.now()){marked=true;pre=`<div class="now">Now ${esc(tf.format(new Date()))}</div>`}
+    const done=g.e.every(e=>state(e)==='done');
+    return `${pre}<div class="slot${done?' done':''}"><div class="time cond">${clock(g.t)}</div><div>${g.e.map(game).join('')}</div></div>`}).join('')+pn;
+}
+function renderCfg(){
+  const u=Object.values(fixtures).map(f=>f.updated).filter(Boolean).sort().pop();
+  $('upd').textContent=u?`Listings last refreshed ${uf.format(new Date(u))}. They refresh every morning.`:'';
+}
+document.addEventListener('click',ev=>{
+  const t=ev.target.closest('button');if(!t)return;
+  if(t.dataset.conf){conf=t.dataset.conf==='1';try{localStorage.setItem('sotv-conf',conf?'1':'0')}catch(e){}render()}
+  else if(t.dataset.day){sel=t.dataset.day;editing=null;render();const m=$('list'),b=document.querySelector('.bar');if(m.getBoundingClientRect().top<b.offsetHeight)window.scrollTo({top:m.offsetTop-b.offsetHeight,behavior:'auto'})}
+  else if(t.dataset.lg){lg=t.dataset.lg;render()}
+});
+render();renderCfg();
+setInterval(()=>{if(!editing)render()},60000);
+(async()=>{
+  try{
+    const r=await fetch('data.json?v='+Date.now(),{cache:'no-store'});
+    if(!r.ok)throw 0;
+    const d=await r.json();
+    const L={};for(const [k,v] of Object.entries(d.leagues||{}))L[k]={on:v!==false};
+    cfg={leagues:L,order:Object.keys(L)};
+    fixtures={};for(const [k,v] of Object.entries(d.days||{}))if(Array.isArray(v))fixtures[k]={events:v,updated:d.updated};
+    loaded=true;render();renderCfg();
+  }catch(e){$('list').innerHTML='<p class="empty">The listings couldn’t be loaded right now. Try refreshing the page.</p>'}
+})();
+}
+</script>
+</body>
+</html>
