@@ -23,6 +23,7 @@ import html
 import json
 import os
 import re
+import socket
 import sys
 import time
 import urllib.parse
@@ -91,6 +92,21 @@ def warn(msg, soft=False):
 
 # ---------------------------------------------------------------- helpers
 
+# GitHub's runners have no working IPv6 route. When a site also has an IPv6 address, Python tries
+# it first and reports "Network is unreachable", hiding the real IPv4 problem. Use IPv4 only.
+_getaddrinfo = socket.getaddrinfo
+
+
+def _ipv4_only(host, port, family=0, *args, **kwargs):
+    return _getaddrinfo(host, port, socket.AF_INET, *args, **kwargs)
+
+
+socket.getaddrinfo = _ipv4_only
+
+BACKOFF = (5, 20, 60, 120)  # seconds between attempts: rides out short blocks and rate limits
+GUIDE_EDGE = timedelta(hours=18)  # the guides' last ~18h are incomplete; no pass-only verdicts there
+
+
 def fetch(url, tries=3, timeout=30):
     last = None
     for i in range(tries):
@@ -103,7 +119,9 @@ def fetch(url, tries=3, timeout=30):
                 return raw.decode("utf-8", errors="replace")
         except Exception as e:  # noqa: BLE001
             last = e
-            time.sleep(3 * (i + 1))
+            print(f"  retry {i + 1}/{tries} for {url}: {e}")
+            if i + 1 < tries:
+                time.sleep(BACKOFF[min(i, len(BACKOFF) - 1)])
     raise RuntimeError(f"{url}: {last}")
 
 
@@ -233,7 +251,7 @@ def ufc_events(start, end):
 
 def espn_guide(page, now):
     """ausportguide listing -> (list of (utc, title, league), (first, last))."""
-    lines = html_lines(fetch(f"https://ausportguide.com/tv-station-guide/{page}"))
+    lines = html_lines(fetch(f"https://ausportguide.com/tv-station-guide/{page}", tries=4, timeout=45))
     try:
         i = next(i for i, l in enumerate(lines) if l.startswith("Live on TV"))
     except StopIteration:
@@ -468,6 +486,7 @@ def main():
             guides[label], cover[label] = espn_guide(page, now)
         except Exception as e:  # noqa: BLE001
             warn(f"{label} guide failed: {e}")
+    guides_ok = len(cover) == 2
     both_end = min(c[1] for c in cover.values()) if len(cover) == 2 else None
     both_start = max(c[0] for c in cover.values()) if len(cover) == 2 else None
 
@@ -491,7 +510,7 @@ def main():
 
         for label, items in guides.items():
             for (gt, title, glg) in items:
-                if (glg == g["lg"] and abs((gt - t).total_seconds()) <= 45 * 60
+                if (glg == g["lg"] and abs((gt - t).total_seconds()) <= 75 * 60
                         and has_team(title, g["_an"]) and has_team(title, g["_hn"])):
                     chans.append(ESPN_CH[label])
                     src = "ESPN TV listings"
@@ -517,17 +536,25 @@ def main():
                     counts["fta"] += 1
                     break
 
-        covered = both_end is not None and both_start <= t <= both_end and (g["lg"] == "NBA" or g["lg"] in fta)
+        # The guides add games late, so their last ~18 hours are incomplete: don't judge "pass-only"
+        # there (that hid ESPN games on 14 Dec 2026).
+        covered = (both_end is not None and both_start <= t <= both_end - GUIDE_EDGE
+                   and (g["lg"] == "NBA" or g["lg"] in fta))
         started = t < now
         local = t.astimezone(SYD)
         sat_nba = g["lg"] == "NBA" and local.weekday() == 5 and local.hour < 15
 
         if chans:
             g["ch"], g["src"] = chans, src
-        elif prev and (started or not covered) and (prev.get("ch") or prev.get("pass")):
-            for k in ("ch", "src", "pass"):
+        elif prev and (started or not covered) and prev.get("ch"):
+            for k in ("ch", "src"):
                 if k in prev:
                     g[k] = prev[k]
+            counts["carried"] += 1
+        elif prev and (started or not covered) and prev.get("pass") and guides_ok:
+            # Only keep an old pass-only verdict when today's guides loaded fine. If they failed,
+            # show the game as unconfirmed rather than risk hiding a game that's actually on TV.
+            g["pass"] = True
             counts["carried"] += 1
         elif covered and sat_nba:
             g["note"] = "Not on ESPN. Prime Video shows some Saturday games"
