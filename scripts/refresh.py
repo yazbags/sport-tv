@@ -271,9 +271,19 @@ def espn_guide(page, now):
         if m and day and j + 1 < len(lines):
             hh = int(m.group(1)) % 12 + (12 if m.group(3) == "PM" else 0)
             local = datetime(day.year, day.month, day.day, hh, int(m.group(2)), tzinfo=CET)
-            title = lines[j + 1]
-            league = lines[j + 2] if j + 2 < len(lines) else ""
-            items.append((local.astimezone(UTC), title, league))
+            # Several games can share one time line ("10:25PM", game, league, game, league), so
+            # take every "Home - Away" title up to the next time or day heading.
+            block = []
+            for k in range(j + 1, len(lines)):
+                if (re.match(r"^(\d{1,2}):(\d\d)(AM|PM)", lines[k])
+                        or re.match(r"^[A-Z][a-z]+day, \d{1,2}\. [A-Z][a-z]{2}$", lines[k])
+                        or lines[k].startswith("We are making every effort")):
+                    break
+                block.append(lines[k])
+            for b, title in enumerate(block):
+                if " - " in title:
+                    league = block[b + 1] if b + 1 < len(block) else ""
+                    items.append((local.astimezone(UTC), title, league.split(" (")[0].strip()))
     if not items:
         raise RuntimeError(f"{page}: no listings parsed")
     return items, (min(x[0] for x in items), max(x[0] for x in items))
@@ -509,12 +519,21 @@ def main():
         chans, src = [], None
 
         for label, items in guides.items():
+            # Best match: both teams named and the listing within 75 min of kickoff. Failing that,
+            # both teams within 8 h (a delayed broadcast, or the guide's time is off). Teams don't
+            # meet twice within 8 hours, so that's still the same game.
+            best = None
             for (gt, title, glg) in items:
-                if (glg == g["lg"] and abs((gt - t).total_seconds()) <= 75 * 60
-                        and has_team(title, g["_an"]) and has_team(title, g["_hn"])):
-                    chans.append(ESPN_CH[label])
-                    src = "ESPN TV listings"
-                    break
+                if glg == g["lg"] and has_team(title, g["_an"]) and has_team(title, g["_hn"]):
+                    gap = abs((gt - t).total_seconds())
+                    if gap <= 8 * 3600 and (best is None or gap < best[0]):
+                        best = (gap, gt)
+            if best:
+                chans.append(ESPN_CH[label])
+                src = "ESPN TV listings"
+                if best[0] > 75 * 60:
+                    shown = f"{label} shows it from {clock(best[1])}"
+                    g["note"] = f"{g['note']}. {shown}" if g.get("note") else shown
         if chans:
             counts["espn"] += 1
 
