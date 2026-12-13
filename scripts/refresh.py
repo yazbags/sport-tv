@@ -103,7 +103,7 @@ def _ipv4_only(host, port, family=0, *args, **kwargs):
 
 socket.getaddrinfo = _ipv4_only
 
-BACKOFF = (5, 20, 60, 120)  # seconds between attempts: rides out short blocks and rate limits
+BACKOFF = (5, 20, 60)  # seconds between attempts; kept short so a blocked site can't time out the job
 GUIDE_EDGE = timedelta(hours=18)  # the guides' last ~18h are incomplete; no pass-only verdicts there
 
 
@@ -251,7 +251,7 @@ def ufc_events(start, end):
 
 def espn_guide(page, now):
     """ausportguide listing -> (list of (utc, title, league), (first, last))."""
-    lines = html_lines(fetch(f"https://ausportguide.com/tv-station-guide/{page}", tries=4, timeout=45))
+    lines = html_lines(fetch(f"https://ausportguide.com/tv-station-guide/{page}", tries=3, timeout=20))
     try:
         i = next(i for i, l in enumerate(lines) if l.startswith("Live on TV"))
     except StopIteration:
