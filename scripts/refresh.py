@@ -267,7 +267,7 @@ def espn_guide(page, now):
         if m:
             day = nearest_year(months[m.group(2)], int(m.group(1)), now)
             continue
-        m = re.match(r"^(\d{1,2}):(\d\d)(AM|PM)$", l)
+        m = re.match(r"^(\d{1,2}):(\d\d)(AM|PM)\b", l)  # may be followed by e.g. "Rem."
         if m and day and j + 1 < len(lines):
             hh = int(m.group(1)) % 12 + (12 if m.group(3) == "PM" else 0)
             local = datetime(day.year, day.month, day.day, hh, int(m.group(2)), tzinfo=CET)

@@ -127,14 +127,16 @@ const shown=l=>{const c=leagues()[l];return !c||c.on!==false};
 const state=e=>{const s=Date.parse(e.t),n=Date.now(),d=(DUR[e.lg]||3)*36e5;return n<s?'up':n<s+d?'live':'done'};
 const allFor=k=>((fixtures[k]&&Array.isArray(fixtures[k].events))?fixtures[k].events:[]).filter(e=>e&&e.t&&shown(e.lg)&&(lg==='All'||e.lg===lg));
 const hasCh=e=>Array.isArray(e.ch)&&e.ch.length>0;
-const evsFor=k=>allFor(k).filter(e=>!e.pass&&(!conf||hasCh(e))).sort((a,b)=>Date.parse(a.t)-Date.parse(b.t));
-const passFor=k=>allFor(k).filter(e=>e.pass).length;
+const evsFor=k=>allFor(k).filter(e=>!conf||hasCh(e)).sort((a,b)=>Date.parse(a.t)-Date.parse(b.t));
+const passFor=k=>conf?allFor(k).filter(e=>e.pass&&!hasCh(e)).length:0;
 const unconfFor=k=>conf?allFor(k).filter(e=>!e.pass&&!hasCh(e)).length:0;
-const passNote=(n,u)=>(n?`<p class="msg">Plus ${n} more ${n===1?'game':'games'} only on League Pass, Game Pass or NHL.TV.</p>`:'')+(u?`<p class="msg">${u} ${u===1?'game':'games'} without a confirmed channel hidden. <button class="lnk" data-conf="0">Show ${u===1?'it':'them'}</button></p>`:'');
+const passNote=(n,u)=>{const h=n+u;if(!h)return '';const parts=[n?`${n} only on a league pass`:'',u?`${u} without a confirmed channel`:''].filter(Boolean).join(', ');return `<p class="msg">${h} ${h===1?'game':'games'} hidden (${parts}). <button class="lnk" data-conf="0">Show ${h===1?'it':'all'}</button></p>`};
 const clock=t=>{const p=tf.formatToParts(new Date(t));const h=p.find(x=>x.type==='hour').value,m=p.find(x=>x.type==='minute').value,ap=(p.find(x=>x.type==='dayPeriod')||{value:''}).value.toLowerCase().replace(/\./g,'');return `${esc(h)}:${esc(m)}<small>${esc(ap)}</small>`};
 
+const PASS={NBA:'NBA League Pass',NFL:'NFL Game Pass (DAZN)',NHL:'NHL.TV'};
 function chans(e){
   if(Array.isArray(e.ch)&&e.ch.length)return e.ch.map(c=>`<span class="ch ok">${esc(c)}</span>`).join('')+`<span class="tag">${e.src?'per '+esc(e.src):'confirmed'}</span>`;
+  if(e.pass)return `<span class="tag">Not on TV here · ${esc(PASS[e.lg]||'league pass')} only</span>`;
   return '<span class="tag">Channel not confirmed yet</span>';
 }
 const COND={clear:'Clear',partly_cloudy:'Partly cloudy',cloudy:'Cloudy',fog:'Fog',drizzle:'Drizzle',rain:'Rain',heavy_rain:'Heavy rain',showers:'Showers',thunderstorm:'Storms',snow:'Snow',heavy_snow:'Heavy snow',sleet:'Sleet',windy:'Windy'};
